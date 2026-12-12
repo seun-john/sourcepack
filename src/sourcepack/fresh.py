@@ -6,15 +6,20 @@ Age is checked against the review interval you set. "Due" means "check it again"
 
 from __future__ import annotations
 
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from typing import Any
 
 from .core import InputError, coverage, finding, report, require
 
 
 def _date(value: Any, field: str) -> date:
+    """An ISO date, or the date part of an ISO timestamp such as 2026-11-01T09:30:00."""
+    text = str(value).strip()
     try:
-        return date.fromisoformat(str(value))
+        if len(text) > 10 and text[10] in "Tt ":
+            text = text.replace("Z", "+00:00").replace("z", "+00:00")
+            return datetime.fromisoformat(text).date()
+        return date.fromisoformat(text)
     except ValueError:
         raise InputError(f"{field} must be an ISO date (YYYY-MM-DD), got {value!r}") from None
 
@@ -30,7 +35,11 @@ def fresh(data: dict[str, Any], today: date | None = None) -> dict[str, Any]:
     sources = require(data, "sources", list)
     seen: set[str] = set()
     out: list[dict[str, Any]] = []
-    undecided = {"no_check_date_or_interval": 0, "check_date_after_assessment_date": 0}
+    undecided = {
+        "no_check_date_or_interval": 0,
+        "check_date_after_assessment_date": 0,
+        "invalid_check_date": 0,
+    }
     for source in sources:
         ident = require(source, "id", str)
         if not ident or ident in seen:
@@ -50,8 +59,22 @@ def fresh(data: dict[str, Any], today: date | None = None) -> dict[str, Any]:
             )
             continue
         if type(interval) is not int or interval < 0:
-            raise InputError("review_after_days must be a non-negative integer")
-        checked_on = _date(checked, "checked_at")
+            raise InputError(f"{ident}: review_after_days must be a non-negative integer")
+        try:
+            checked_on = _date(checked, "checked_at")
+        except InputError as exc:
+            # One bad date should not hide the rest of the report.
+            undecided["invalid_check_date"] += 1
+            out.append(
+                finding(
+                    "INVALID_DATE",
+                    str(exc),
+                    source=ident,
+                    checked_at=checked,
+                    affected_claims=claims,
+                )
+            )
+            continue
         age = (as_of - checked_on).days
         if age < 0:
             undecided["check_date_after_assessment_date"] += 1

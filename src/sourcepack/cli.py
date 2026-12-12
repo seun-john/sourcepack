@@ -26,7 +26,7 @@ COMMANDS = {
     "build": Command(
         _build,
         "Copy local sources into a new archive with a hash manifest",
-        frozenset({"BUNDLED"}),
+        frozenset({"BUNDLED", "PASSAGE_FOUND", "PASSAGES_UNVERIFIED"}),
         options=[
             (("--root",), {"default": ".", "help": "folder the source paths are under"}),
             (("--archive",), {"required": True, "help": "new ZIP file to create"}),

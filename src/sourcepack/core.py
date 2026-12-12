@@ -54,6 +54,8 @@ def load(path: str | Path) -> Any:
         return json.loads(Path(path).read_text(encoding="utf-8"), parse_constant=reject)
     except json.JSONDecodeError as exc:
         raise InputError(f"{path}: invalid JSON ({exc})") from exc
+    except RecursionError:
+        raise InputError(f"{path}: JSON is nested too deeply") from None
     except (OSError, UnicodeError) as exc:
         raise InputError(f"Cannot read {path}: {exc}") from exc
 
