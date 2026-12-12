@@ -205,8 +205,9 @@ def test_passages_in_a_pdf_without_text_are_said_to_be_unverified(
 
 def test_text_path_cannot_escape_the_root(project: Path, tmp_path: Path) -> None:
     (tmp_path / "secret.txt").write_text("x", encoding="utf-8")
-    data = {"sources": [source("Adewole 2019.pdf", text_path="../secret.txt",
-                               passages=[{"text": "x"}])]}
+    data = {
+        "sources": [source("Adewole 2019.pdf", text_path="../secret.txt", passages=[{"text": "x"}])]
+    }
     with pytest.raises(InputError, match="escapes"):
         build(data, project, tmp_path / "ev.zip")
 
@@ -214,8 +215,9 @@ def test_text_path_cannot_escape_the_root(project: Path, tmp_path: Path) -> None
 @pytest.mark.parametrize("bad", ["a quote", [{"page": 1}], [{"text": 5}]])
 def test_malformed_passages_are_rejected(project: Path, tmp_path: Path, bad: Any) -> None:
     with pytest.raises(InputError, match="passages"):
-        build({"sources": [source("Fatiregun 2009.txt", passages=bad)]}, project,
-              tmp_path / "ev.zip")
+        build(
+            {"sources": [source("Fatiregun 2009.txt", passages=bad)]}, project, tmp_path / "ev.zip"
+        )
 
 
 # Security: an oversized manifest is refused before it is read into memory.
