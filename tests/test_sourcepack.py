@@ -217,6 +217,12 @@ def test_changed_fingerprint_and_claims() -> None:
     assert result["findings"][1]["evidence"]["affected_claims"] == ["c1"]
 
 
+def test_unreadable_check_date_is_reported_not_fatal() -> None:
+    assert statuses(fresh({"as_of": "2026-01-01", "sources": [src(checked_at="soon")]})) == [
+        "INVALID_DATE"
+    ]
+
+
 def test_missing_data_future_date_and_empty() -> None:
     assert statuses(fresh({"as_of": "2026-01-01", "sources": [{"id": "x"}]})) == ["NEEDS_REVIEW"]
     future = fresh({"as_of": "2025-01-01", "sources": [src()]})
@@ -270,7 +276,6 @@ def test_cli_min_coverage_for_verify_and_fresh(
         {"as_of": "01/02/2026", "sources": []},
         {"as_of": "2026-01-01", "sources": [src(), src()]},
         {"as_of": "2026-01-01", "sources": [src(review_after_days=-1)]},
-        {"as_of": "2026-01-01", "sources": [src(checked_at="soon")]},
         {"as_of": "2026-01-01", "sources": [src(claim_ids="c1")]},
     ],
 )
